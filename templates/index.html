@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="GP Direct - Online medical triage for fast healthcare assessment">
+    <title>👨‍⚕️ GP Direct - Online Triage</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <!-- OpenLayers CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@latest/ol.css">
+</head>
+<body>
+    <!-- Header Section -->
+    <header class="header">
+        <div class="container">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                <div>
+                    <h1 class="header-title">👨‍⚕️ GP Direct</h1>
+                    <p class="header-subtitle">24/7 Online Medical Triage</p>
+                </div>
+                <div class="user-info" style="display: flex; align-items: center; gap: 1rem;">
+                    <div style="text-align: right;">
+                        <p style="margin: 0; font-size: 1rem; font-weight: 500;">Welcome, <span id="user-name">{{ user.given_name }}</span>!</p>
+                        <p style="margin: 0; font-size: 0.875rem; opacity: 0.9;">{{ user.email }}</p>
+                    </div>
+                    {% if user.picture %}
+                    <img src="{{ user.picture }}" alt="Profile" style="width: 48px; height: 48px; border-radius: 50%; border: 2px solid white;">
+                    {% endif %}
+                    <a href="/logout" class="logout-btn" style="background: rgba(255,255,255,0.2); color: white; padding: 0.5rem 1rem; border-radius: 6px; text-decoration: none; font-size: 0.875rem; transition: background 0.3s;">
+                        Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            
+            <!-- Input Section -->
+            <section class="input-section">
+                <div class="info-card">
+                    <h2>Describe Your Symptoms</h2>
+                    <p class="info-text">
+                        Tell us in your own words what symptoms you're experiencing. 
+                        Please be as clear as possible about your condition.
+                    </p>
+                </div>
+
+                <form id="triage-form" class="triage-form">
+                    <label for="symptoms" class="form-label">
+                        What are your symptoms?
+                    </label>
+                    <textarea 
+                        id="symptoms" 
+                        name="symptoms" 
+                        class="symptoms-input" 
+                        rows="6"
+                        placeholder="Speak or type in English. Example: I have chest pain and difficulty breathing..."
+                        required
+                        aria-label="Symptom description"
+                    ></textarea>
+
+                    <!-- Geolocation Status Banner -->
+                    <div id="geo-status" style="display:none; margin:0.75rem 0; padding:0.75rem; border-radius:8px; font-size:0.85rem; line-height:1.3; background:#e3f2fd; color:#0d47a1;"></div>
+                    <button type="button" id="request-geo" class="btn btn-secondary" style="display:none; margin-bottom:0.75rem;">📍 Enable Location</button>
+
+                    <!-- Audio Recording Tools -->
+                    <div class="audio-tools">
+                        <button type="button" id="record-btn" class="btn btn-secondary" aria-label="Start voice input">
+                            🎤 <span id="record-btn-text">Start Voice Input</span>
+                        </button>
+                        <button type="button" id="stop-btn" class="btn btn-danger" style="display:none;" aria-label="Stop voice input">
+                            ■ <span>Stop</span>
+                        </button>
+                        <button type="button" id="clear-transcript" class="btn btn-secondary" style="display:none;" aria-label="Clear transcript">
+                            ✖ <span>Clear Transcript</span>
+                        </button>
+                        <div id="record-status" class="record-status" aria-live="polite" aria-atomic="true">
+                            <span id="record-hint">You can dictate your symptoms instead of typing.</span>
+                        </div>
+                    </div>
+
+                    <!-- Waveform Visualization -->
+                    <div id="waveform-wrapper" class="waveform-wrapper" style="display:none;">
+                        <canvas id="wave-canvas" class="wave-canvas" width="600" height="80"></canvas>
+                        <div id="wave-hint" style="font-size:0.7rem; color:#555; margin-top:4px; text-align:right;">Live microphone waveform (English speech)</div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="start-triage">
+                        <span class="btn-text">Start Triage</span>
+                        <span class="btn-icon">→</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- Loading State (Hidden by default) -->
+            <section id="loading-section" class="loading-section hidden">
+                <div class="loading-spinner"></div>
+                <p class="loading-text">Analyzing your symptoms...</p>
+            </section>
+
+            <!-- Results Container (Hidden by default) -->
+            <section id="results-section" class="results-section hidden">
+                
+                <!-- Status Card (Populated by JavaScript) -->
+                <div id="result-card" class="status-card">
+                    <!-- Dynamic content will be injected here -->
+                </div>
+
+                <!-- Action Area (Populated by JavaScript) -->
+                <div id="action-area" class="action-area">
+                    <!-- Dynamic action buttons and content will be injected here -->
+                </div>
+
+                <!-- Additional Information Area -->
+                <div id="extra-info" class="extra-info">
+                    <!-- Extra dynamic content (maps, images, etc.) -->
+                </div>
+
+                <!-- New Triage Button -->
+                <div class="new-triage-container">
+                    <button type="button" class="btn btn-secondary" id="new-triage">
+                        ← New Triage
+                    </button>
+                </div>
+
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p class="footer-text">
+                <strong>⚕️ Medical Disclaimer:</strong> This AI-assisted triage tool is for informational 
+                purposes only and does NOT provide medical diagnosis or treatment. 
+                The AI analysis is based on symptom patterns and may not be fully accurate. 
+                Always seek professional medical advice for serious conditions. 
+                If in doubt or symptoms worsen, contact your GP or call emergency services immediately.
+            </p>
+            <p class="footer-copyright">
+                © 2025 GP Direct | Developed for Healthcare Services | Powered by OpenAI
+            </p>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <!-- OpenLayers JS (no API key required) -->
+    <script src="https://cdn.jsdelivr.net/npm/ol@latest/dist/ol.js"></script>
+    <script src="/static/script.js"></script>
+</body>
+</html>
